@@ -137,8 +137,19 @@ function MenuCallbackHandler:blt_update_dll_dialog(update)
 	managers.system_menu:show(dialog_data)
 end
 
+-- Hardened build: only open plain https:// URLs, and never let the URL reach the shell unquoted
+-- (the original code built "cmd /c start <url>" from remote metadata, which allowed command injection).
+local function blt_open_url_safely(url)
+	if type(url) ~= "string" or #url > 512 or not url:match("^https://[%w%-%._~:/%?#@!%$&%(%)%*%+,;=]+$") then
+		log("[BLT] Refusing to open suspicious URL")
+		return false
+	end
+	os.execute('cmd /c start "" "' .. url .. '"')
+	return true
+end
+
 function MenuCallbackHandler:clbk_goto_paydaymods_download(update_url)
-	os.execute("cmd /c start " .. update_url)
+	blt_open_url_safely(update_url)
 end
 
 --------------------------------------------------------------------------------

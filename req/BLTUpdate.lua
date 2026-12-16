@@ -226,12 +226,23 @@ function BLTUpdate:IsCritical()
 	return self.critical
 end
 
+-- Hardened build: only open plain https:// URLs, and never let the URL reach the shell unquoted
+-- (the original code built "cmd /c start <url>" from remote metadata, which allowed command injection).
+local function blt_open_url_safely(url)
+	if type(url) ~= "string" or #url > 512 or not url:match("^https://[%w%-%._~:/%?#@!%$&%(%)%*%+,;=]+$") then
+		log("[BLT] Refusing to open suspicious URL")
+		return false
+	end
+	os.execute('cmd /c start "" "' .. url .. '"')
+	return true
+end
+
 function BLTUpdate:ViewPatchNotes()
 	local url = self:GetPatchNotes()
 	if managers.network and managers.network.account and managers.network.account:is_overlay_enabled() then
 		managers.network.account:overlay_activate("url", url)
 	else
-		os.execute("cmd /c start " .. url)
+		blt_open_url_safely(url)
 	end
 end
 
